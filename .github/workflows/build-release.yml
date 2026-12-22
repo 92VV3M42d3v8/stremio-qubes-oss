@@ -13,20 +13,14 @@ jobs:
   build-linux-x64:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main repository
-        uses: actions/checkout@v5
-
-      - name: Checkout stream-server fork
-        uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/stream-server
-          path: upstream/stream-server
-
-      - name: Checkout stremio-web fork
-        uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/stremio-web
-          path: upstream/stremio-web
+      - name: Clone main repository and forks
+        run: |
+          OWNER="${{ github.repository_owner }}"
+          REPO="${{ github.event.repository.name }}"
+          git clone --depth 1 "https://github.com/${OWNER}/${REPO}.git" .
+          mkdir -p upstream
+          git clone --depth 1 "https://github.com/${OWNER}/stream-server.git" upstream/stream-server
+          git clone --depth 1 "https://github.com/${OWNER}/stremio-web.git" upstream/stremio-web
 
       - name: Install build dependencies
         run: |
