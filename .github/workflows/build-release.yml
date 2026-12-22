@@ -45,7 +45,7 @@ jobs:
             git apply ../../patches/0001-ssrf-and-localhost.patch
           fi
           cargo audit || true
-          cargo build --release -p server
+          cargo build --release -p server --no-default-features --features librqbit
 
       - name: Setup Node.js & pnpm
         uses: pnpm/action-setup@v4
