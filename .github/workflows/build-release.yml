@@ -68,7 +68,7 @@ jobs:
           cp upstream/stream-server/target/release/server dist/stremio-qubes-oss/stream-server
           cp -r upstream/stremio-web/build dist/stremio-qubes-oss/web-build
           cp -r qubes/* dist/stremio-qubes-oss/
-          chmod +x dist/stremio-qubes-oss/stream-server dist/stremio-qubes-oss/stremio-qubes-launcher dist/stremio-qubes-oss/*.sh
+          chmod +x dist/stremio-qubes-oss/stream-server dist/stremio-qubes-oss/stremio-qubes-launcher
           tar -czvf stremio-qubes-oss-linux-x86_64.tar.gz -C dist stremio-qubes-oss
 
       - name: Upload to GitHub Release
