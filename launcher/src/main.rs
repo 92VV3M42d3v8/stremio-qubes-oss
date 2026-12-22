@@ -1,8 +1,8 @@
 use axum::{http::HeaderValue, Router};
 use std::{
-    env, fs,
+    env, fs, io,
     net::SocketAddr,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Child, Command, Stdio},
 };
 use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
@@ -16,6 +16,66 @@ impl Drop for ChildGuard {
     }
 }
 
+fn copy_dir_recursive(src: &Path, dst: &Path) -> io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let target = dst.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir_recursive(&entry.path(), &target)?;
+        } else {
+            fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
+fn run_install() {
+    let exe_path = env::current_exe().expect("Failed to locate current executable");
+    let bundle_dir = exe_path.parent().expect("Invalid executable path");
+    let home = PathBuf::from(env::var("HOME").expect("HOME not set"));
+
+    let install_dir = home.join("stremio-oss");
+    let mpv_dir = home.join(".config/mpv");
+    let apps_dir = home.join(".local/share/applications");
+
+    fs::create_dir_all(&install_dir).expect("Failed to create ~/stremio-oss");
+    fs::create_dir_all(&mpv_dir).expect("Failed to create ~/.config/mpv");
+    fs::create_dir_all(&apps_dir).expect("Failed to create ~/.local/share/applications");
+
+    fs::copy(&exe_path, install_dir.join("stremio-qubes-launcher"))
+        .expect("Failed to copy stremio-qubes-launcher");
+    fs::copy(
+        bundle_dir.join("stream-server"),
+        install_dir.join("stream-server"),
+    )
+    .expect("Failed to copy stream-server");
+
+    let dest_web = install_dir.join("web-build");
+    let _ = fs::remove_dir_all(&dest_web);
+    copy_dir_recursive(&bundle_dir.join("web-build"), &dest_web)
+        .expect("Failed to copy web-build");
+
+    fs::copy(bundle_dir.join("mpv.conf"), mpv_dir.join("mpv.conf"))
+        .expect("Failed to copy mpv.conf");
+    fs::copy(
+        bundle_dir.join("mpv-stream.desktop"),
+        apps_dir.join("mpv-stream.desktop"),
+    )
+    .expect("Failed to copy mpv-stream.desktop");
+    fs::copy(
+        bundle_dir.join("stremio-oss.desktop"),
+        apps_dir.join("stremio-oss.desktop"),
+    )
+    .expect("Failed to copy stremio-oss.desktop");
+
+    let _ = Command::new("xdg-mime")
+        .args(["default", "mpv-stream.desktop", "x-scheme-handler/mpv"])
+        .status();
+
+    println!("Installed into {}! Run 'qvm-sync-appmenus <your-vm-name>' in dom0.", install_dir.display());
+}
+
 fn purge_cache() {
     if let Some(home) = env::var_os("HOME") {
         let cache_dir = PathBuf::from(home).join(".cache");
@@ -27,6 +87,11 @@ fn purge_cache() {
 
 #[tokio::main]
 async fn main() {
+    if env::args().any(|arg| arg == "--install") {
+        run_install();
+        return;
+    }
+
     let home = env::var("HOME").expect("HOME environment variable not set");
     let base_dir = PathBuf::from(&home).join("stremio-oss");
     let server_bin = base_dir.join("stream-server");
