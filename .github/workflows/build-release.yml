@@ -16,18 +16,23 @@ jobs:
       - name: Checkout main repository
         uses: actions/checkout@v4
 
-      - name: Clone forked upstream repositories
-        run: |
-          mkdir -p upstream
-          OWNER="${{ github.repository_owner }}"
-          git clone --depth 1 "https://github.com{OWNER}/stream-server.git" upstream/stream-server
-          git clone --depth 1 "https://github.com{OWNER}/stremio-web.git" upstream/stremio-web
+      - name: Checkout stream-server fork
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/stream-server
+          path: upstream/stream-server
+
+      - name: Checkout stremio-web fork
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/stremio-web
+          path: upstream/stremio-web
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libssl-dev
-
+    
       - name: Setup Rust & cargo-audit
         uses: dtolnay/rust-toolchain@stable
       - run: cargo install cargo-audit
