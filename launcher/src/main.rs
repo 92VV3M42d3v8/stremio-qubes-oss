@@ -99,6 +99,7 @@ async fn main() {
     let profile_dir = base_dir.join("browser-profile");
 
     let server_child = Command::new(&server_bin)
+        .arg("--no-tray")
         .env("HOST", "127.0.0.1")
         .env("PORT", "11470")
         .stdout(Stdio::null())
@@ -106,6 +107,8 @@ async fn main() {
         .spawn()
         .expect("Failed to start stream-server");
     let _guard = ChildGuard(server_child);
+
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
 
     let app = Router::new()
         .fallback_service(ServeDir::new(&web_dir))
