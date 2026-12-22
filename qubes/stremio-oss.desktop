@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Stremio (Open Source Rust)
+Comment=Hardened Rust Stremio Stack for Qubes OS
+Exec=/home/user/stremio-oss/stremio-qubes-launcher
+Icon=video-display
+Terminal=false
+Type=Application
+Categories=AudioVideo;Video;Player;
