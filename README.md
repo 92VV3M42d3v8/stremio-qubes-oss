@@ -22,4 +22,4 @@ Install runtime packages in your Debian or Fedora TemplateVM, then shut it down:
    ```bash
    tar -xzf stremio-qubes-oss-linux-x86_64.tar.gz
    cd stremio-qubes-oss
-   ./install-qubes.sh
+   ./stremio-qubes-launcher --install
