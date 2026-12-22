@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=MPV Stream Handler
+Exec=bash -c 'url="${1#mpv://}"; exec mpv "$url"' _ %u
+Type=Application
+MimeType=x-scheme-handler/mpv;
+NoDisplay=true
