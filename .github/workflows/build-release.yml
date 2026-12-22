@@ -11,19 +11,19 @@ permissions:
 
 jobs:
   build-linux-x64:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout main repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Checkout stream-server fork
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ github.repository_owner }}/stream-server
           path: upstream/stream-server
 
       - name: Checkout stremio-web fork
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ github.repository_owner }}/stremio-web
           path: upstream/stremio-web
@@ -32,7 +32,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libssl-dev
-    
+
       - name: Setup Rust & cargo-audit
         uses: dtolnay/rust-toolchain@stable
       - run: cargo install cargo-audit
@@ -56,10 +56,10 @@ jobs:
       - name: Setup Node.js & pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 9
-      - uses: actions/setup-node@v4
+          version: 10
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Build stremio-web
         working-directory: upstream/stremio-web
