@@ -1,6 +1,0 @@
-[submodule "upstream/stream-server"]
-	path = upstream/stream-server
-	url = ../stream-server.git
-[submodule "upstream/stremio-web"]
-	path = upstream/stremio-web
-	url = ../stremio-web.git
