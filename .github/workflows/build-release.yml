@@ -58,6 +58,7 @@ jobs:
       - name: Build stremio-web
         working-directory: upstream/stremio-web
         run: |
+          sed -i 's/externalPlayer: null/externalPlayer: "mpv"/g' src/common/CONSTANTS.js || true
           pnpm install --frozen-lockfile
           pnpm run build
 
