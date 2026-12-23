@@ -1,13 +1,13 @@
-name: Build Hardened Qubes OS Release
-
+name: Build Qubes OS Release
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   build-linux-x64:
@@ -71,9 +71,19 @@ jobs:
           cp -r qubes/* dist/stremio-qubes-oss/
           chmod +x dist/stremio-qubes-oss/stream-server dist/stremio-qubes-oss/stremio-qubes-launcher
           tar -czvf stremio-qubes-oss-linux-x86_64.tar.gz -C dist stremio-qubes-oss
+       
+      - name: Generate SHA-256 Checksum
+        run: sha256sum stremio-qubes-oss-linux-x86_64.tar.gz > stremio-qubes-oss-linux-x86_64.tar.gz.sha256
+
+      - name: Attest Build Provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: stremio-qubes-oss-linux-x86_64.tar.gz
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: stremio-qubes-oss-linux-x86_64.tar.gz
+          files: |
+            stremio-qubes-oss-linux-x86_64.tar.gz
+            stremio-qubes-oss-linux-x86_64.tar.gz.sha256
