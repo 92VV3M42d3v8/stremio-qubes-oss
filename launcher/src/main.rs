@@ -31,6 +31,8 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> io::Result<()> {
 }
 
 fn run_install() {
+    use std::os::unix::fs::PermissionsExt;
+
     let exe_path = env::current_exe().expect("Failed to locate current executable");
     let bundle_dir = exe_path.parent().expect("Invalid executable path");
     let home = PathBuf::from(env::var("HOME").expect("HOME not set"));
@@ -50,6 +52,15 @@ fn run_install() {
         install_dir.join("stream-server"),
     )
     .expect("Failed to copy stream-server");
+
+    for bin in ["stremio-qubes-launcher", "stream-server"] {
+        let p = install_dir.join(bin);
+        if let Ok(meta) = fs::metadata(&p) {
+            let mut perms = meta.permissions();
+            perms.set_mode(0o755);
+            let _ = fs::set_permissions(&p, perms);
+        }
+    }
 
     let dest_web = install_dir.join("web-build");
     let _ = fs::remove_dir_all(&dest_web);
@@ -72,15 +83,36 @@ fn run_install() {
     let _ = Command::new("xdg-mime")
         .args(["default", "mpv-stream.desktop", "x-scheme-handler/mpv"])
         .status();
+    let _ = Command::new("xdg-mime")
+        .args(["default", "mpv.desktop", "audio/x-mpegurl"])
+        .status();
+    let _ = Command::new("xdg-mime")
+        .args(["default", "mpv.desktop", "application/x-mpegurl"])
+        .status();
+    let _ = Command::new("update-desktop-database")
+        .arg(&apps_dir)
+        .status();
 
-    println!("Installed into {}! Run 'qvm-sync-appmenus <your-vm-name>' in dom0.", install_dir.display());
+    println!(
+        "Installed into {}! Run 'qvm-sync-appmenus <your-vm-name>' in dom0.",
+        install_dir.display()
+    );
 }
 
 fn purge_cache() {
     if let Some(home) = env::var_os("HOME") {
-        let cache_dir = PathBuf::from(home).join(".cache");
+        let home_path = PathBuf::from(home);
+        let cache_dir = home_path.join(".cache");
         for entry in ["stream-server", "stremio-server"] {
             let _ = fs::remove_dir_all(cache_dir.join(entry));
+        }
+        if let Ok(entries) = fs::read_dir(home_path.join("Downloads")) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.extension().and_then(|e| e.to_str()) == Some("m3u") {
+                    let _ = fs::remove_file(path);
+                }
+            }
         }
     }
 }
