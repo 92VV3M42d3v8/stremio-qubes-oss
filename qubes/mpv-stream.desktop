@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=MPV Stream Handler
-Exec=python3 -c 'import sys, urllib.parse, os; u = urllib.parse.unquote(sys.argv[1]); u = u[6:] if u.startswith("mpv://") else u; os.execvp("mpv", ["mpv", u])' %u
+Exec=python3 -c 'import sys, urllib.parse, os; u = urllib.parse.unquote(sys.argv[1]); u = u[6:] if u.startswith("mpv://") else u; os.execvp("mpv", ["mpv", "--", u])' %u
 Type=Application
 MimeType=x-scheme-handler/mpv;
 NoDisplay=true
