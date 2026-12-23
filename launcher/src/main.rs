@@ -155,7 +155,15 @@ async fn main() {
         .layer(SetResponseHeaderLayer::overriding(
             http::header::REFERRER_POLICY,
             HeaderValue::from_static("no-referrer"),
-        ));
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            http::header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static(
+              "default-src 'self' https: data: blob:; connect-src 'self' http://127.0.0.1:11470 https:; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; frame-ancestors 'none'; base-uri 'self';",
+          ),
+      ))
+
+        ;
 
     let addr = SocketAddr::from(([127, 0, 0, 1], 8080));
     let listener = tokio::net::TcpListener::bind(addr)
@@ -181,6 +189,8 @@ async fn main() {
             .arg(format!("--user-data-dir={}", profile_dir.display()))
             .arg("--no-first-run")
             .arg("--disable-background-networking")
+            .arg("--disable-extensions")
+            .arg("--disable-sync")
             .status();
     } else if has_bin("chromium-browser") {
         let _ = Command::new("chromium-browser")
@@ -188,6 +198,8 @@ async fn main() {
             .arg(format!("--user-data-dir={}", profile_dir.display()))
             .arg("--no-first-run")
             .arg("--disable-background-networking")
+            .arg("--disable-extensions")
+            .arg("--disable-sync")
             .status();
     } else {
         let _ = Command::new("firefox")
