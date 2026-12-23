@@ -10,12 +10,13 @@ A 100% open-source, Rust-backed Stremio stack engineered for **Qubes OS**.
 
 ## Quick Install (Prebuilt Binary)
 
-### 1. TemplateVM Prerequisites
-Install runtime packages in your Debian or Fedora TemplateVM, then shut it down:
-- **Debian:** `sudo apt update && sudo apt install -y mpv ffmpeg chromium`
-- **Fedora:** `sudo dnf install -y mpv ffmpeg chromium`
+### I. TemplateVM Prerequisites
+1. Install runtime packages in your Debian or Fedora TemplateVM, then shut it down:
+- **Debian:** `sudo apt update && sudo apt install -y mpv ffmpeg chromium xdg-utils shared-mime-info desktop-file-utils pipewire-qubes, qubes-core-agent-networking`
+- **Fedora with RPM Fusion:** `sudo dnf install -y mpv ffmpeg chromiumxdg-utils, shared-mime-info, desktop-file-utils, pipewire-qubes, qubes-core-agent-networking`
 
-### 2. AppVM Setup
+
+### II. AppVM Setup
 1. Create a dedicated AppVM (`4 vCPUs`, `4096 MB RAM`, `25 GB` private storage, attached to `sys-vpn`).
 2. Download `stremio-qubes-oss-linux-x86_64.tar.gz` from **Releases**.
 3. Extract and install:
@@ -23,3 +24,6 @@ Install runtime packages in your Debian or Fedora TemplateVM, then shut it down:
    tar -xzf stremio-qubes-oss-linux-x86_64.tar.gz
    cd stremio-qubes-oss
    ./stremio-qubes-launcher --install
+
+4. First-time Chromium .m3u auto-open step: Clicking "Always open files of this type" on playlist.m3u once so mpv auto-launches on every stream.
+5. Network / Firewall note: Outbound TCP peer ports (1024:65535) may be needed.
