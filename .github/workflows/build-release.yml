@@ -7,6 +7,8 @@ on:
   push:
     tags:
       - 'v*'
+  schedule:
+    - cron: '0 6 * * 0' # Weekly Sunday 06:00 UTC upstream compatibility check
   workflow_dispatch:
 
 jobs:
@@ -39,10 +41,20 @@ jobs:
           cargo audit
           cargo build --release
 
-      - name: Apply Patch, Audit & Build stream-server (Rust)
+      - name: Apply Patch, SSRF Guard, Audit & Build stream-server (Rust)
         working-directory: upstream/stream-server
         run: |
           git apply ../../patches/0001-pure-rust-librqbit.patch
+          cp ../../patches/ssrf_guards.rs server/src/ssrf_guards.rs
+          sed -i '1i pub mod ssrf_guards;' server/src/lib.rs
+          python3 -c '
+          p = "server/src/routes/proxy.rs"
+          s = open(p).read()
+          target = "if is_path_format && let Some(q) = raw_query {\n        url.set_query(Some(&q));\n    }"
+          guard = target + "\n\n    if let Err(msg) = crate::ssrf_guards::validate_external_url(url.as_str()) {\n        return (StatusCode::FORBIDDEN, msg).into_response();\n    }"
+          assert target in s, "proxy.rs target anchor not found"
+          open(p, "w").write(s.replace(target, guard, 1))
+          '
           cargo audit || true
           cargo build --release -p server --no-default-features --features librqbit
 
@@ -70,7 +82,7 @@ jobs:
           cp -r qubes/* dist/stremio-qubes-oss/
           chmod +x dist/stremio-qubes-oss/stream-server dist/stremio-qubes-oss/stremio-qubes-launcher
           tar -czvf stremio-qubes-oss-linux-x86_64.tar.gz -C dist stremio-qubes-oss
-       
+
       - name: Generate SHA-256 Checksum
         run: sha256sum stremio-qubes-oss-linux-x86_64.tar.gz > stremio-qubes-oss-linux-x86_64.tar.gz.sha256
 
