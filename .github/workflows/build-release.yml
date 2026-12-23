@@ -55,7 +55,7 @@ jobs:
           assert target in s, "proxy.rs target anchor not found"
           open(p, "w").write(s.replace(target, guard, 1))
           '
-          cargo audit || true
+          cargo audit --deny unsound --deny yanked
           cargo build --release -p server --no-default-features --features librqbit
 
       - name: Setup Node.js & pnpm
