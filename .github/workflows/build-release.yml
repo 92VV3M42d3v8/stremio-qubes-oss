@@ -45,7 +45,7 @@ jobs:
         working-directory: upstream/stream-server
         run: |
           git apply ../../patches/0001-pure-rust-librqbit.patch
-          cp ../../patches/ssrf_guards.rs server/src/ssrf_guards.rs
+          cp ../../patches/ssrf_guard.rs server/src/ssrf_guards.rs
           sed -i '1i pub mod ssrf_guards;' server/src/lib.rs
           python3 -c '
           p = "server/src/routes/proxy.rs"
