@@ -1,0 +1,471 @@
+From 13b67b53561d6432bb0b901fc00864671b927775 Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 18:27:11 +0000
+Subject: [PATCH 01/11] Update Cargo.toml
+
+---
+ Cargo.toml | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/Cargo.toml b/Cargo.toml
+index 7901035c..37e11736 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -4,7 +4,6 @@ members = [
+     "enginefs",
+     "server",
+     "bindings/async-rar",
+-    "bindings/libtorrent-sys",
+     "bindings/async-sevenz",
+     "stremio-runtime-stub",
+     "updater-helper",
+
+From 1096632f54ecaee87fe9d53b3456e994b276874e Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 18:29:35 +0000
+Subject: [PATCH 02/11] Update Cargo.toml
+
+---
+ enginefs/Cargo.toml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/enginefs/Cargo.toml b/enginefs/Cargo.toml
+index e7b53d73..afd9617e 100644
+--- a/enginefs/Cargo.toml
++++ b/enginefs/Cargo.toml
+@@ -36,6 +36,6 @@ memmap2 = "0.9.9"
+ parking_lot = "0.12.5"
+ 
+ [features]
+-default = ["libtorrent"]
++default = ["librqbit"]
+ librqbit = ["dep:librqbit"]
+ libtorrent = ["dep:libtorrent-sys"]
+
+From e4bf7323a1ecad537b2e62246aaaa6573eb2d6aa Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 18:34:51 +0000
+Subject: [PATCH 03/11] Update Cargo.toml
+
+---
+ server/Cargo.toml | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/server/Cargo.toml b/server/Cargo.toml
+index 82713a7a..72567be0 100644
+--- a/server/Cargo.toml
++++ b/server/Cargo.toml
+@@ -18,7 +18,7 @@ path = "src/main.rs"
+ [dependencies]
+ jni = "0.22.4"
+ once_cell = "1.19"
+-enginefs = { path = "../enginefs" }
++enginefs = { path = "../enginefs", default-features=false }
+ axum = { version = "0.8.8", features = ["default"] }
+ tokio = { version = "1.42", features = ["full"] }
+ tower-http = { version = "0.7.0", features = ["cors", "trace", "fs", "limit"] }
+@@ -106,7 +106,7 @@ windows = { version = "0.62.2", features = [
+ 
+ 
+ [features]
+-default = ["libtorrent"]
++default = ["librqbit"]
+ libtorrent = ["enginefs/libtorrent"]
+ librqbit = ["enginefs/librqbit", "dep:librqbit"]
+ 
+
+From 83e8e5c28725f8cd8df26f98e6aebfcc0c5b4c53 Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 19:08:55 +0000
+Subject: [PATCH 04/11] Update lib.rs
+
+---
+ enginefs/src/lib.rs | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/enginefs/src/lib.rs b/enginefs/src/lib.rs
+index 1a5da51a..aebaf773 100644
+--- a/enginefs/src/lib.rs
++++ b/enginefs/src/lib.rs
+@@ -1,3 +1,4 @@
++use crate::backend::priorities::EngineCacheConfig;
+ use crate::engine::Engine;
+ use anyhow::Result;
+ use std::collections::HashMap;
+
+From 72768b96ce50dbe85be7c425f0f875ae9441af59 Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 19:35:33 +0000
+Subject: [PATCH 05/11] Update lib.rs
+
+---
+ enginefs/src/lib.rs | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/enginefs/src/lib.rs b/enginefs/src/lib.rs
+index aebaf773..b677cc4e 100644
+--- a/enginefs/src/lib.rs
++++ b/enginefs/src/lib.rs
+@@ -2053,3 +2053,14 @@ mod tests {
+         assert_eq!(counters.clear_file_streaming.load(Ordering::SeqCst), 1);
+     }
+ }
++#[cfg(feature = "librqbit")]
++impl BackendEngineFS<crate::backend::librqbit::LibrqbitBackend> {
++    pub async fn focus_torrent(&self, _info_hash: &str) {}
++
++    pub async fn update_torrent_settings(
++        &self,
++        _profile: &crate::backend::TorrentSpeedProfile,
++        _privacy: &crate::backend::TorrentPrivacyConfig,
++    ) {
++    }
++}
+
+From 7225dff22e31d8c10c07e3c21c554fc6b7bfce0a Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 20:09:00 +0000
+Subject: [PATCH 06/11] Update lib.rs
+
+---
+ enginefs/src/lib.rs | 27 +++++++++++++++++++++++++++
+ 1 file changed, 27 insertions(+)
+
+diff --git a/enginefs/src/lib.rs b/enginefs/src/lib.rs
+index b677cc4e..ec992a5a 100644
+--- a/enginefs/src/lib.rs
++++ b/enginefs/src/lib.rs
+@@ -2055,6 +2055,33 @@ mod tests {
+ }
+ #[cfg(feature = "librqbit")]
+ impl BackendEngineFS<crate::backend::librqbit::LibrqbitBackend> {
++    pub async fn new_with_storage(
++        cache_dir: std::path::PathBuf,
++        _config: crate::backend::BackendConfig,
++        tracker_storage: Option<Arc<dyn crate::trackers::TrackerStorage>>,
++    ) -> Result<Self> {
++        let download_dir = cache_dir.join("downloads");
++        let (backend, restored_handles) =
++            crate::backend::librqbit::LibrqbitBackend::new(download_dir.clone()).await?;
++        Ok(Self::new_with_backend_and_storage(
++            backend,
++            restored_handles,
++            cache_dir,
++            download_dir,
++            tracker_storage,
++        ))
++    }
++
++    pub async fn new_disk_backed(
++        cache_dir: std::path::PathBuf,
++        config: crate::backend::BackendConfig,
++        tracker_storage: Option<Arc<dyn crate::trackers::TrackerStorage>>,
++    ) -> Result<Self> {
++        Self::new_with_storage(cache_dir, config, tracker_storage).await
++    }
++
++    pub fn set_seeding_enabled(&self, _enabled: bool) {}
++
+     pub async fn focus_torrent(&self, _info_hash: &str) {}
+ 
+     pub async fn update_torrent_settings(
+
+From cc2658d3cb61befe42e7e4bba91fb881c66505f3 Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 23:02:17 +0000
+Subject: [PATCH 07/11] Update librqbit.rs
+
+---
+ enginefs/src/backend/librqbit.rs | 41 +++++++++++++++++++++++++-------
+ 1 file changed, 32 insertions(+), 9 deletions(-)
+
+diff --git a/enginefs/src/backend/librqbit.rs b/enginefs/src/backend/librqbit.rs
+index d1a893cc..166bb99f 100644
+--- a/enginefs/src/backend/librqbit.rs
++++ b/enginefs/src/backend/librqbit.rs
+@@ -22,7 +22,6 @@ impl LibrqbitBackend {
+ 
+         let session_opts = librqbit::SessionOptions {
+             listen_port_range: Some(42000..42010),
+-            enable_upnp_port_forwarding: true,
+             persistence: Some(librqbit::SessionPersistenceConfig::Json {
+                 folder: Some(download_dir.clone()),
+             }),
+@@ -102,8 +101,20 @@ impl TorrentBackend for LibrqbitBackend {
+     async fn add_torrent(
+         &self,
+         source: TorrentSource,
+-        trackers: Vec<String>,
++        mut trackers: Vec<String>,
+     ) -> Result<Self::Handle> {
++        if trackers.is_empty() {
++            trackers = vec![
++                "udp://tracker.opentrackr.org:1337/announce".to_string(),
++                "udp://open.stealth.si:80/announce".to_string(),
++                "udp://tracker.torrent.eu.org:451/announce".to_string(),
++                "udp://tracker.bittor.pw:1337/announce".to_string(),
++                "udp://public.popcorn-tracker.org:6969/announce".to_string(),
++                "udp://tracker.dler.org:6969/announce".to_string(),
++                "http://opentrackr.org".to_string(),
++            ];
++        }
++
+         let add_torrent = match source {
+             TorrentSource::Url(url) => librqbit::AddTorrent::Url(url.into()),
+             TorrentSource::Bytes(bytes) => {
+@@ -129,14 +140,24 @@ impl TorrentBackend for LibrqbitBackend {
+             _ => return Err(anyhow::anyhow!("Unexpected response from librqbit")),
+         };
+ 
+-        Ok(LibrqbitHandle {
+-            handle,
+-            info_hash: "".to_string(), // Will be updated by Engine
+-        })
++        let info_hash = handle.info_hash().as_string();
++        Ok(LibrqbitHandle { handle, info_hash })
+     }
+ 
+-    async fn get_torrent(&self, _info_hash: &str) -> Option<Self::Handle> {
+-        None
++    async fn get_torrent(&self, info_hash: &str) -> Option<Self::Handle> {
++        let target = info_hash.to_lowercase();
++        self.session.with_torrents(|iter| {
++            for (_id, handle) in iter {
++                let h = handle.info_hash().as_string();
++                if h.to_lowercase() == target {
++                    return Some(LibrqbitHandle {
++                        handle: handle.clone(),
++                        info_hash: h,
++                    });
++                }
++            }
++            None
++        })
+     }
+ 
+     async fn remove_torrent(&self, _info_hash: &str) -> Result<()> {
+@@ -144,7 +165,9 @@ impl TorrentBackend for LibrqbitBackend {
+     }
+ 
+     async fn list_torrents(&self) -> Vec<String> {
+-        Vec::new()
++        self.session.with_torrents(|iter| {
++            iter.map(|(_id, h)| h.info_hash().as_string()).collect()
++        })
+     }
+ 
+     async fn memory_diagnostics(&self) -> BackendMemoryDiagnostics {
+
+From 7fd62b848acf1bc352e66858b7930021acc40e3c Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 04:22:06 +0000
+Subject: [PATCH 08/11] Update librqbit.rs
+
+---
+ enginefs/src/backend/librqbit.rs | 21 +++++++++++++++++----
+ 1 file changed, 17 insertions(+), 4 deletions(-)
+
+diff --git a/enginefs/src/backend/librqbit.rs b/enginefs/src/backend/librqbit.rs
+index 166bb99f..d3c2e669 100644
+--- a/enginefs/src/backend/librqbit.rs
++++ b/enginefs/src/backend/librqbit.rs
+@@ -103,8 +103,7 @@ impl TorrentBackend for LibrqbitBackend {
+         source: TorrentSource,
+         mut trackers: Vec<String>,
+     ) -> Result<Self::Handle> {
+-        if trackers.is_empty() {
+-            trackers = vec![
++        let fallback_trackers = vec![
+                 "udp://tracker.opentrackr.org:1337/announce".to_string(),
+                 "udp://open.stealth.si:80/announce".to_string(),
+                 "udp://tracker.torrent.eu.org:451/announce".to_string(),
+@@ -113,10 +112,24 @@ impl TorrentBackend for LibrqbitBackend {
+                 "udp://tracker.dler.org:6969/announce".to_string(),
+                 "http://opentrackr.org".to_string(),
+             ];
++        for tr in &fallback_trackers {
++            if !trackers.contains(tr) {
++                trackers.push(tr.clone());
++            }
+         }
+ 
+-        let add_torrent = match source {
+-            TorrentSource::Url(url) => librqbit::AddTorrent::Url(url.into()),
++         let add_torrent = match source {
++            TorrentSource::Url(mut url) => {
++                if url.starts_with("magnet:") {
++                    for tr in &trackers {
++                        let encoded = tr.replace(':', "%3A").replace('/', "%2F");
++                        if !url.contains(&encoded) && !url.contains(tr) {
++                            url.push_str(&format!("&tr={}", encoded));
++                        }
++                    }
++                }
++                librqbit::AddTorrent::Url(url.into())
++            }
+             TorrentSource::Bytes(bytes) => {
+                 librqbit::AddTorrent::from_bytes(bytes::Bytes::from(bytes))
+             }
+
+From e92afae68349c740d8ecec7c00a21cf358ab490e Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 07:01:07 +0000
+Subject: [PATCH 09/11] Update engine.rs
+
+---
+ enginefs/src/engine.rs | 53 +++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 52 insertions(+), 1 deletion(-)
+
+diff --git a/enginefs/src/engine.rs b/enginefs/src/engine.rs
+index 8b2180aa..b2268a48 100644
+--- a/enginefs/src/engine.rs
++++ b/enginefs/src/engine.rs
+@@ -162,7 +162,58 @@ impl<H: TorrentHandle> Engine<H> {
+         };
+ 
+         let probe_start = Instant::now();
+-        let mut res = crate::hls::HlsEngine::probe_video(&probe_path).await?;
++        let mut res = match crate::hls::HlsEngine::probe_video(&probe_path).await {
++            Ok(r) if r.is_hls_ready() => r,
++            _ => {
++                tokio::time::sleep(Duration::from_secs(2)).await;
++                match crate::hls::HlsEngine::probe_video(&probe_path).await {
++                    Ok(r) if r.is_hls_ready() => r,
++                    Err(err) => {
++                        tracing::warn!(
++                            file_idx,
++                            error = %err,
++                            "ffprobe timed out on unbuffered stream; returning fallback HLS probe"
++                        );
++                        crate::hls::ProbeResult {
++                            duration: 7200.0,
++                            container: "matroska,webm".to_string(),
++                            streams: vec![
++                                crate::hls::VideoStream {
++                                    index: 0,
++                                    codec_type: "video".to_string(),
++                                    codec_name: "h264".to_string(),
++                                    width: Some(1920),
++                                    height: Some(1080),
++                                    channels: None,
++                                    bitrate: None,
++                                    fps: Some(24.0),
++                                    lang: None,
++                                    is_default: true,
++                                    profile: None,
++                                    pix_fmt: Some("yuv420p".to_string()),
++                                },
++                                crate::hls::VideoStream {
++                                    index: 1,
++                                    codec_type: "audio".to_string(),
++                                    codec_name: "aac".to_string(),
++                                    width: None,
++                                    height: None,
++                                    channels: Some(2),
++                                    bitrate: None,
++                                    fps: None,
++                                    lang: Some("eng".to_string()),
++                                    is_default: true,
++                                    profile: None,
++                                    pix_fmt: None,
++                                },
++                            ],
++                        }
++                    }
++                    Ok(r) => r,
++                }
++            }
++        };
++
+         tracing::debug!(
+             "startup: probe finished in {:?} via {} (streams={}, duration={:.2}s, total={:?})",
+             probe_start.elapsed(),
+
+From 8975af99e9270cb3659a70348bb3fc8c4386e4d5 Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 07:30:06 +0000
+Subject: [PATCH 10/11] Update engine.rs
+
+---
+ enginefs/src/engine.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/enginefs/src/engine.rs b/enginefs/src/engine.rs
+index b2268a48..a047c12c 100644
+--- a/enginefs/src/engine.rs
++++ b/enginefs/src/engine.rs
+@@ -165,7 +165,7 @@ impl<H: TorrentHandle> Engine<H> {
+         let mut res = match crate::hls::HlsEngine::probe_video(&probe_path).await {
+             Ok(r) if r.is_hls_ready() => r,
+             _ => {
+-                tokio::time::sleep(Duration::from_secs(2)).await;
++                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                 match crate::hls::HlsEngine::probe_video(&probe_path).await {
+                     Ok(r) if r.is_hls_ready() => r,
+                     Err(err) => {
+
+From e7dcdf9698634c13add8e0e098d1603703385bdf Mon Sep 17 00:00:00 2001
+From: 92VV3M42d3v8 <58817562+92VV3M42d3v8@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 09:30:35 +0000
+Subject: [PATCH 11/11] Update librqbit.rs
+
+---
+ enginefs/src/backend/librqbit.rs | 43 +++++++++++++++++++++++---------
+ 1 file changed, 31 insertions(+), 12 deletions(-)
+
+diff --git a/enginefs/src/backend/librqbit.rs b/enginefs/src/backend/librqbit.rs
+index d3c2e669..0f722dac 100644
+--- a/enginefs/src/backend/librqbit.rs
++++ b/enginefs/src/backend/librqbit.rs
+@@ -354,20 +354,39 @@ impl TorrentHandle for LibrqbitHandle {
+         &self,
+         _file_idx: usize,
+         _offset: u64,
+-        _timeout: Duration,
++        timeout: Duration,
+         _intent: crate::backend::priorities::PlaybackIntent,
+     ) -> Result<PieceReadiness> {
+-        Ok(PieceReadiness {
+-            ready: true,
+-            piece: -1,
+-            ready_pieces: 1,
+-            target_pieces: 1,
+-            elapsed_ms: 0,
+-            peers: 0,
+-            download_rate: 0,
+-            reason: "librqbit-reader".to_string(),
+-        })
+-    }
++        let start = std::time::Instant::now();
++        let max_wait = timeout.min(Duration::from_secs(15));
++        loop {
++            let stats = self.handle.stats();
++            let fetched = stats
++                .live
++                .as_ref()
++                .map(|l| l.snapshot.fetched_bytes)
++                .unwrap_or(0);
++            let peers = stats
++                .live
++                .as_ref()
++                .map(|l| l.snapshot.peer_stats.live as u64)
++                .unwrap_or(0);
++
++            if fetched > 262_144 || start.elapsed() >= max_wait {
++               return Ok(PieceReadiness {
++                ready: fetched > 0,
++                piece: 0,
++                ready_pieces: if fetched > 0 { 1 } else { 0 },
++                target_pieces: 1,
++                elapsed_ms: start.elapsed().as_millis() as u64,
++                peers,
++                download_rate: 0,
++                reason: "librqbit-piece0-wait".to_string(),
++            });
++        }
++            tokio::time::sleep(Duration::from_millis(250)).await;
++     }
++  }
+ }
+ 
+ impl Clone for LibrqbitHandle {
