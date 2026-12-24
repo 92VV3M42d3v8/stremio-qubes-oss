@@ -96,7 +96,7 @@ pub fn build_safe_http_client() -> Result<&'static Client, reqwest::Error> {
         .dns_resolver(Arc::new(QubesSafeResolver))
         .redirect(Policy::none()) // Prevent HTTP 301/302 redirect bypasses
         .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(30))
+        .read_timeout(Duration::from_secs(30))
         .no_proxy() // Ignore environment HTTP_PROXY variables that could route internally
         .build()?;
     Ok(SAFE_HTTP_CLIENT.get_or_init(|| client))

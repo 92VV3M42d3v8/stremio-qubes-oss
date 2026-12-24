@@ -43,13 +43,13 @@ Install the required runtime packages in your TemplateVM, then shut down the Tem
 ```bash
 sha256sum -c stremio-qubes-oss-linux-x86_64.tar.gz.sha256
 # Optional: verify GitHub Sigstore build provenance
-gh attestation verify stremio-qubes-oss-linux-x86_64.tar.gz --owner 92VV3M42d3v8
+gh attestation verify stremio-qubes-oss-linux-x86_64.tar.gz --repo 92VV3M42d3v8/stremio-qubes-oss
 ```
 
 4. Extract and install into ~/stremio-oss:
 ```bash
 
-tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner -cvf - -C dist stremio-qubes-oss | gzip -n > stremio-qubes-oss-linux-x86_64.tar.gz
+tar -xzf stremio-qubes-oss-linux-x86_64.tar.gz
 cd stremio-qubes-oss
 ./stremio-qubes-launcher --install
 ```
@@ -72,19 +72,19 @@ To compile locally inside a Qubes AppVM (allocate at least 6 GB RAM and 15 GB Pr
 
 • Debian (debian-13:)
 ```bash
- sudo apt update && sudo apt install -y 
+ sudo apt update && sudo apt install -y \
   git curl build-essential pkg-config libssl-dev python3 nodejs npm
  sudo npm install -g pnpm@10
- curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | sh -s -- -y
+ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
  source "$HOME/.cargo/env"
  ```
 
 • Fedora (fedora-44 / fedora-44-minimal:)
 ```bash
- sudo dnf install -y 
+ sudo dnf install -y \
  git curl gcc gcc-c++ make pkg-config openssl-devel python3 nodejs npm
  sudo npm install -g pnpm@10
- curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | sh -s -- -y
+ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
  source "$HOME/.cargo/env"
 ```
 

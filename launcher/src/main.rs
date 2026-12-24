@@ -142,7 +142,7 @@ fn purge_cache() {
                 if let Ok(ft) = entry.file_type() {
                     if ft.is_file() {
                         let path = entry.path();
-                        if path.extension().and_then(|e| e.to_str()) == Some("m3u") {
+                        if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("playlist") && n.ends_with(".m3u")) {
                             let _ = fs::remove_file(path);
                         }
                     }
@@ -196,6 +196,16 @@ async fn main() {
 
     let app = Router::new()
         .fallback_service(ServeDir::new(&web_dir))
+        .layer(axum::middleware::from_fn(
+            |req: axum::extract::Request, next: axum::middleware::Next| async move {
+                let host=req.headers().get("host").and_then(|v| v.to_str().ok());
+                if matches!(host, Some("127.0.0.1:8080" | "localhost:8080")) {
+                   next.run(req).await
+                } else {
+                    axum::response::IntoResponse::into_response(http::StatusCode::FORBIDDEN)
+                }
+              },
+        ))  
         .layer(SetResponseHeaderLayer::overriding(
             http::header::X_FRAME_OPTIONS,
             HeaderValue::from_static("DENY"),
