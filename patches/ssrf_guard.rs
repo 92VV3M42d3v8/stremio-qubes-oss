@@ -3,7 +3,7 @@ use reqwest::redirect::Policy;
 use reqwest::{Client, Url};
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 /// Validates URL syntax, scheme, and literal IP addresses prior to network activity.
@@ -85,14 +85,21 @@ impl Resolve for QubesSafeResolver {
 
 /// Builds a hardened reqwest::Client safe for Qubes OS AppVMs.
 /// Reuse this client across requests via shared state (e.g., Arc<Client>).
-pub fn build_safe_http_client() -> Result<Client, reqwest::Error> {
-    Client::builder()
+static SAFE_HTTP_CLIENT: OnceLock<Client> = OnceLock::new();
+
+/// Returns a shared, hardened reqwest::Client safe for Qubes OS AppVMs.
+pub fn build_safe_http_client() -> Result<&'static Client, reqwest::Error> {
+    if let Some(client) = SAFE_HTTP_CLIENT.get() {
+        return Ok(client);
+    }
+    let client = Client::builder()
         .dns_resolver(Arc::new(QubesSafeResolver))
         .redirect(Policy::none()) // Prevent HTTP 301/302 redirect bypasses
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(30))
         .no_proxy() // Ignore environment HTTP_PROXY variables that could route internally
-        .build()
+        .build()?;
+    Ok(SAFE_HTTP_CLIENT.get_or_init(|| client))
 }
 
 fn is_internal_v4(v4: Ipv4Addr) -> bool {
