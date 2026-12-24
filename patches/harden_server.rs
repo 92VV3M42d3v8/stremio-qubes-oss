@@ -91,5 +91,19 @@ fn main() {
     replace_once(&mut s_lib, old_cors, new_cors, "CorsLayer::permissive");
 
     fs::write(p_lib, s_lib).expect("Failed to write lib.rs");
-    println!("Successfully hardened proxy.rs, subtitles.rs, and lib.rs for Qubes OS");
+
+    // 4. Strip plaintext HTTP tracker from librqbit.rs (keep all 6 UDP trackers)
+    let p_rqbit = "enginefs/src/backend/librqbit.rs";
+    let mut s_rqbit = fs::read_to_string(p_rqbit).expect("Failed to read librqbit.rs");
+    replace_once(
+        &mut s_rqbit,
+        "\"http://opentrackr.org\".to_string(),",
+        "",
+        "librqbit strip plaintext HTTP tracker",
+    );
+    fs::write(p_rqbit, s_rqbit).expect("Failed to write librqbit.rs");
+
+    println!("Successfully hardened proxy.rs, subtitles.rs, lib.rs, and librqbit.rs for Qubes OS");
 }
+
+    
