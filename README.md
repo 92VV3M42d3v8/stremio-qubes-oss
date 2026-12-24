@@ -96,20 +96,13 @@ git clone --depth 1 "${GH}/Stremio/stremio-web.git" upstream/stremio-web
 cargo build --release --manifest-path launcher/Cargo.toml
 ```
 
-# 2. Apply pure-Rust librqbit patch + SSRF guard and build stream-server
+# 2. Apply pure-Rust patch + SSRF guard and build stream-server
 ```bash
 cd upstream/stream-server
 git apply ../../patches/0001-pure-rust-librqbit.patch
-cp ../../patches/ssrf_guards.rs server/src/ssrf_guard.rs
+cp ../../patches/ssrf_guard.rs server/src/ssrf_guards.rs
 sed -i '1i pub mod ssrf_guards;' server/src/lib.rs
-python3 -c '
-p = "server/src/routes/proxy.rs"
-s = open(p).read()
-target = "if is_path_format && let Some(q) = raw_query {\n        url.set_query(Some(&q));\n    }"
-guard = target + "\n\n    if let Err(msg) = crate::ssrf_guards::validate_external_url(url.as_str()) {\n        return (StatusCode::FORBIDDEN, msg).into_response();\n    }"
-assert target in s, "proxy.rs target anchor not found"
-open(p, "w").write(s.replace(target, guard, 1))
-'
+rustc ../../patches/harden_server.rs -o /tmp/harden_server && /tmp/harden_server
 cargo build --release -p server --no-default-features --features librqbit
 cd ../..
 ```
