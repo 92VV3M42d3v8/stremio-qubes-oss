@@ -1,0 +1,85 @@
+use std::fs;
+
+fn replace_once(content: &mut String, old: &str, new: &str, label: &str) {
+    assert!(content.contains(old), "Anchor not found: {label}");
+    *content = content.replacen(old, new, 1);
+}
+
+fn main() {
+    // 1. Harden server/src/routes/proxy.rs (SSRF URL guard + DNS-pinning/no-redirect client)
+    let p_proxy = "server/src/routes/proxy.rs";
+    let mut s_proxy = fs::read_to_string(p_proxy).expect("Failed to read proxy.rs");
+
+    let target_url =
+        "if is_path_format && let Some(q) = raw_query {\n        url.set_query(Some(&q));\n    }";
+    let guard_url = format!(
+        "{target_url}\n\n    if let Err(msg) = crate::ssrf_guards::validate_external_url(url.as_str()) {{\n        return (StatusCode::FORBIDDEN, msg).into_response();\n    }}"
+    );
+    replace_once(&mut s_proxy, target_url, &guard_url, "proxy.rs URL check");
+
+    let old_client = "    let client = Client::builder()\n        .danger_accept_invalid_certs(true) // Parity with rejectUnauthorized: false\n        .build()\n        .unwrap();";
+    let new_client = "    let client = match crate::ssrf_guards::build_safe_http_client() {\n        Ok(c) => c,\n        Err(_) => return (StatusCode::INTERNAL_SERVER_ERROR, \"HTTP client init failed\").into_response(),\n    };";
+    replace_once(&mut s_proxy, old_client, new_client, "proxy.rs Client::builder");
+
+    fs::write(p_proxy, s_proxy).expect("Failed to write proxy.rs");
+
+    // 2. Harden server/src/lib.rs (127.0.0.1 bind, no updater/SSDP/yt-dlp, strict CORS, strip unused routes)
+    let p_lib = "server/src/lib.rs";
+    let mut s_lib = fs::read_to_string(p_lib).expect("Failed to read lib.rs");
+
+    replace_once(
+        &mut s_lib,
+        "SocketAddr::from(([0, 0, 0, 0], DEFAULT_HTTP_PORT))",
+        "SocketAddr::from((Ipv4Addr::LOCALHOST, DEFAULT_HTTP_PORT))",
+        "http_addr localhost",
+    );
+    replace_once(
+        &mut s_lib,
+        "Some(SocketAddr::from(([0, 0, 0, 0], DEFAULT_HTTPS_PORT)))",
+        "None",
+        "disable https_addr",
+    );
+
+    for flag in [
+        "enable_update_exit",
+        "enable_ssdp_discovery",
+        "enable_background_update_checker",
+        "enable_local_addon_scan",
+    ] {
+        let old_flag = format!("{flag}: true,");
+        let new_flag = format!("{flag}: false,");
+        replace_once(&mut s_lib, &old_flag, &new_flag, flag);
+    }
+
+    // Disable automatic yt-dlp binary download at startup
+    let old_ytdlp = "if let Err(error) = ytdlp::resolve(&config_dir).await {";
+    let new_ytdlp = "if false { let _ = &config_dir; if let Err(error) = Ok::<(), anyhow::Error>(()) {";
+    replace_once(&mut s_lib, old_ytdlp, new_ytdlp, "ytdlp start");
+    replace_once(
+        &mut s_lib,
+        "tracing::warn!(%error, \"could not prepare yt-dlp; YouTube trailers will be unavailable\");\n            }",
+        "tracing::warn!(%error, \"yt-dlp disabled\");\n            } }",
+        "ytdlp end",
+    );
+
+    // Remove unnecessary attack-surface routes
+    for route_line in [
+        ".nest(\"/update\", routes::update::router())",
+        ".route(\"/get-https\", get(routes::system::get_https))",
+        ".nest(\"/yt\", routes::youtube::router())",
+        ".nest(\"/nzb\", routes::nzb::router())",
+        ".nest(\"/local-addon\", local_addon::get_router())",
+        ".nest(\"/ftp\", routes::ftp::router())",
+        ".nest(\"/casting\", routes::casting::router())",
+    ] {
+        replace_once(&mut s_lib, route_line, "", route_line);
+    }
+
+    // Restrict CORS strictly to http://127.0.0.1:8080 instead of CorsLayer::permissive()
+    let old_cors = ".layer(CorsLayer::permissive())";
+    let new_cors = ".layer(CorsLayer::new().allow_origin(\"http://127.0.0.1:8080\".parse::<axum::http::HeaderValue>().unwrap()).allow_methods(tower_http::cors::Any).allow_headers(tower_http::cors::Any))";
+    replace_once(&mut s_lib, old_cors, new_cors, "CorsLayer::permissive");
+
+    fs::write(p_lib, s_lib).expect("Failed to write lib.rs");
+    println!("Successfully hardened proxy.rs and lib.rs for Qubes OS");
+}
