@@ -81,13 +81,18 @@ fn main() {
         ".nest(\"/local-addon\", local_addon::get_router())",
         ".nest(\"/ftp\", routes::ftp::router())",
         ".nest(\"/casting\", routes::casting::router())",
+        ".nest(\"/rar\", routes::archive::router())",
+        ".nest(\"/zip\", routes::archive::router())",
+        ".nest(\"/7zip\", routes::archive::router())",
+        ".nest(\"/tar\", routes::archive::router())",
+        ".nest(\"/tgz\", routes::archive::router())",
     ] {
         replace_once(&mut s_lib, route_line, "", route_line);
     }
 
     // Restrict CORS strictly to http://127.0.0.1:8080 instead of CorsLayer::permissive()
     let old_cors = ".layer(CorsLayer::permissive())";
-    let new_cors = ".layer(CorsLayer::new().allow_origin(\"http://127.0.0.1:8080\".parse::<axum::http::HeaderValue>().unwrap()).allow_methods(tower_http::cors::Any).allow_headers(tower_http::cors::Any))";
+    let new_cors = ".layer(CorsLayer::new().allow_origin(\"http://127.0.0.1:8080\".parse::<axum::http::HeaderValue>().unwrap()).allow_methods(tower_http::cors::Any).allow_headers(tower_http::cors::Any)).layer(axum::middleware::from_fn(|req: axum::extract::Request, next: axum::middleware::Next| async move { let host_ok = matches!(req.headers().get(\"host\").and_then(|v| v.to_str().ok()), Some(\"127.0.0.1:11470\" | \"localhost:11470\")); let cross_site = req.headers().get(\"sec-fetch-site\").is_some_and(|v| v.as_bytes() == b\"cross-site\"); if host_ok && !cross_site { next.run(req).await } else { axum::response::IntoResponse::into_response(axum::http::StatusCode::FORBIDDEN) } }))";
     replace_once(&mut s_lib, old_cors, new_cors, "CorsLayer::permissive");
 
     fs::write(p_lib, s_lib).expect("Failed to write lib.rs");
