@@ -23,7 +23,17 @@ fn main() {
 
     fs::write(p_proxy, s_proxy).expect("Failed to write proxy.rs");
 
-    // 2. Harden server/src/lib.rs (127.0.0.1 bind, no updater/SSDP/yt-dlp, strict CORS, strip unused routes)
+    // 2. Harden server/src/routes/subtitles.rs (block SSRF on ?from= subtitle proxy)
+    let p_subs = "server/src/routes/subtitles.rs";
+    let mut s_subs = fs::read_to_string(p_subs).expect("Failed to read subtitles.rs");
+
+    let old_subs = "    // Fetch the subtitle from the external URL\n    let client = reqwest::Client::new();";
+    let new_subs = "    if let Err(msg) = crate::ssrf_guards::validate_external_url(&from_url) {\n        return (StatusCode::FORBIDDEN, msg).into_response();\n    }\n    let client = match crate::ssrf_guards::build_safe_http_client() {\n        Ok(c) => c,\n        Err(_) => return (StatusCode::INTERNAL_SERVER_ERROR, \"HTTP client init failed\").into_response(),\n    };";
+    replace_once(&mut s_subs, old_subs, new_subs, "subtitles.rs SSRF guard");
+
+    fs::write(p_subs, s_subs).expect("Failed to write subtitles.rs");
+
+    // 3. Harden server/src/lib.rs (127.0.0.1 bind, no updater/SSDP/yt-dlp, strict CORS, strip unused routes)
     let p_lib = "server/src/lib.rs";
     let mut s_lib = fs::read_to_string(p_lib).expect("Failed to read lib.rs");
 
@@ -81,5 +91,5 @@ fn main() {
     replace_once(&mut s_lib, old_cors, new_cors, "CorsLayer::permissive");
 
     fs::write(p_lib, s_lib).expect("Failed to write lib.rs");
-    println!("Successfully hardened proxy.rs and lib.rs for Qubes OS");
+    println!("Successfully hardened proxy.rs, subtitles.rs, and lib.rs for Qubes OS");
 }
