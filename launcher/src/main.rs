@@ -170,6 +170,9 @@ async fn main() {
         return;
     }
 
+    // Scrub any leftover caches/playlists from a prior unclean shutdown (e.g. SIGKILL)
+    purge_cache();
+
     let home = env::var("HOME").expect("HOME environment variable not set");
     let base_dir = PathBuf::from(&home).join("stremio-oss");
     let server_bin = base_dir.join("stream-server");
