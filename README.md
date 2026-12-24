@@ -100,7 +100,7 @@ cargo build --release --manifest-path launcher/Cargo.toml
 ```bash
 cd upstream/stream-server
 git apply ../../patches/0001-pure-rust-librqbit.patch
-cp ../../patches/ssrf_guards.rs server/src/ssrf_guards.rs
+cp ../../patches/ssrf_guards.rs server/src/ssrf_guard.rs
 sed -i '1i pub mod ssrf_guards;' server/src/lib.rs
 python3 -c '
 p = "server/src/routes/proxy.rs"
