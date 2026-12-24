@@ -19,19 +19,17 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ github.ref }}  
-          persist-credentials: false
-
-      - name: Clone upstream sources
+      - name: Checkout repository and upstream sources
         run: |
           GH="https://github.com"
+          git clone --depth 1 --branch "${{ github.ref_name }}" "${GH}/${{ github.repository }}.git" .
+          if [ "${{ github.event_name }}" = "push" ]; then
+            test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          fi
           mkdir -p upstream
           git clone --depth 1 "${GH}/stremio-native/stream-server.git" upstream/stream-server
           git clone --depth 1 "${GH}/Stremio/stremio-web.git" upstream/stremio-web
-
+          
       - name: Install build dependencies
         run: |
           sudo apt-get update
