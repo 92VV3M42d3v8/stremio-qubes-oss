@@ -4,6 +4,7 @@ use std::{
     net::SocketAddr,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
+    time::Duration,
 };
 use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
 
@@ -20,10 +21,15 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> io::Result<()> {
     fs::create_dir_all(dst)?;
     for entry in fs::read_dir(src)? {
         let entry = entry?;
+        let ft = entry.file_type()?;
+        // Security: Never follow or copy symlinks from the bundle
+        if ft.is_symlink() {
+            continue;
+        }
         let target = dst.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
+        if ft.is_dir() {
             copy_dir_recursive(&entry.path(), &target)?;
-        } else {
+        } else if ft.is_file() {
             fs::copy(entry.path(), target)?;
         }
     }
@@ -103,18 +109,38 @@ fn purge_cache() {
     if let Some(home) = env::var_os("HOME") {
         let home_path = PathBuf::from(home);
         let cache_dir = home_path.join(".cache");
-        for entry in ["stream-server", "stremio-server"] {
-            let _ = fs::remove_dir_all(cache_dir.join(entry));
+        for entry in ["stream-server", "stremio-server", "librqbit"] {
+            let target = cache_dir.join(entry);
+            if let Ok(meta) = fs::symlink_metadata(&target) {
+                if !meta.file_type().is_symlink() {
+                    let _ = fs::remove_dir_all(target);
+                }
+            }
         }
         if let Ok(entries) = fs::read_dir(home_path.join("Downloads")) {
             for entry in entries.flatten() {
-                let path = entry.path();
-                if path.extension().and_then(|e| e.to_str()) == Some("m3u") {
-                    let _ = fs::remove_file(path);
+                if let Ok(ft) = entry.file_type() {
+                    if ft.is_file() {
+                        let path = entry.path();
+                        if path.extension().and_then(|e| e.to_str()) == Some("m3u") {
+                            let _ = fs::remove_file(path);
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+async fn wait_for_server(addr: SocketAddr, timeout: Duration) -> bool {
+    let deadline = tokio::time::Instant::now() + timeout;
+    while tokio::time::Instant::now() < deadline {
+        if tokio::net::TcpStream::connect(addr).await.is_ok() {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(150)).await;
+    }
+    false
 }
 
 #[tokio::main]
@@ -140,7 +166,10 @@ async fn main() {
         .expect("Failed to start stream-server");
     let _guard = ChildGuard(server_child);
 
-    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    let backend_addr = SocketAddr::from(([127, 0, 0, 1], 11470));
+    if !wait_for_server(backend_addr, Duration::from_secs(10)).await {
+        eprintln!("Warning: stream-server did not become ready on 127.0.0.1:11470 within 10s");
+    }
 
     let app = Router::new()
         .fallback_service(ServeDir::new(&web_dir))
@@ -159,11 +188,9 @@ async fn main() {
         .layer(SetResponseHeaderLayer::overriding(
             http::header::CONTENT_SECURITY_POLICY,
             HeaderValue::from_static(
-              "default-src 'self' https: data: blob:; connect-src 'self' http://127.0.0.1:11470 https:; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; frame-ancestors 'none'; base-uri 'self';",
-          ),
-      ))
-
-        ;
+                "default-src 'self' https: data: blob:; connect-src 'self' http://127.0.0.1:11470 https:; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; frame-ancestors 'none'; base-uri 'self';",
+            ),
+        ));
 
     let addr = SocketAddr::from(([127, 0, 0, 1], 8080));
     let listener = tokio::net::TcpListener::bind(addr)
@@ -183,30 +210,62 @@ async fn main() {
             .is_ok()
     };
 
-    if has_bin("chromium") {
-        let _ = Command::new("chromium")
-            .arg("--app=http://127.0.0.1:8080")
-            .arg(format!("--user-data-dir={}", profile_dir.display()))
-            .arg("--no-first-run")
-            .arg("--disable-background-networking")
-            .arg("--disable-extensions")
-            .arg("--disable-sync")
-            .status();
-    } else if has_bin("chromium-browser") {
-        let _ = Command::new("chromium-browser")
-            .arg("--app=http://127.0.0.1:8080")
-            .arg(format!("--user-data-dir={}", profile_dir.display()))
-            .arg("--no-first-run")
-            .arg("--disable-background-networking")
-            .arg("--disable-extensions")
-            .arg("--disable-sync")
-            .status();
-    } else {
-        let _ = Command::new("firefox")
-            .arg("--new-window")
-            .arg("http://127.0.0.1:8080")
-            .status();
+    let browser_task = tokio::task::spawn_blocking(move || {
+        if has_bin("chromium") {
+            let _ = Command::new("chromium")
+                .arg("--app=http://127.0.0.1:8080")
+                .arg(format!("--user-data-dir={}", profile_dir.display()))
+                .arg("--no-first-run")
+                .arg("--no-default-browser-check")
+                .arg("--disable-background-networking")
+                .arg("--disable-extensions")
+                .arg("--disable-sync")
+                .arg("--disable-gpu")
+                .status();
+        } else if has_bin("chromium-browser") {
+            let _ = Command::new("chromium-browser")
+                .arg("--app=http://127.0.0.1:8080")
+                .arg(format!("--user-data-dir={}", profile_dir.display()))
+                .arg("--no-first-run")
+                .arg("--no-default-browser-check")
+                .arg("--disable-background-networking")
+                .arg("--disable-extensions")
+                .arg("--disable-sync")
+                .arg("--disable-gpu")
+                .status();
+        } else {
+            let ff_profile = profile_dir.join("firefox");
+            let _ = fs::create_dir_all(&ff_profile);
+            let _ = Command::new("firefox")
+                .arg("--no-remote")
+                .arg("--profile")
+                .arg(&ff_profile)
+                .arg("--new-window")
+                .arg("http://127.0.0.1:8080")
+                .status();
+        }
+    });
+
+    // Ensure graceful shutdown & cache purge on browser close OR Ctrl+C / SIGTERM
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        let mut sigterm = signal(SignalKind::terminate()).expect("Failed to bind SIGTERM");
+        tokio::select! {
+            _ = browser_task => {},
+            _ = tokio::signal::ctrl_c() => {},
+            _ = sigterm.recv() => {},
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        tokio::select! {
+            _ = browser_task => {},
+            _ = tokio::signal::ctrl_c() => {},
+        }
     }
 
+    // Explicitly drop server guard before purging cache so files aren't locked/recreated
+    drop(_guard);
     purge_cache();
 }
