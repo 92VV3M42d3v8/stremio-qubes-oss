@@ -53,19 +53,7 @@ jobs:
           git apply ../../patches/0001-pure-rust-librqbit.patch
           cp ../../patches/ssrf_guard.rs server/src/ssrf_guards.rs
           sed -i '1i pub mod ssrf_guards;' server/src/lib.rs
-          python3 -c '
-          p = "server/src/routes/proxy.rs"
-          s = open(p).read()
-          target = "if is_path_format && let Some(q) = raw_query {\n        url.set_query(Some(&q));\n    }"
-          guard = target + "\n\n    if let Err(msg) = crate::ssrf_guards::validate_external_url(url.as_str()) {\n        return (StatusCode::FORBIDDEN, msg).into_response();\n    }"
-          assert target in s, "proxy.rs URL anchor not found"
-          s = s.replace(target, guard, 1)
-          old_c = "    let client = Client::builder()\n        .danger_accept_invalid_certs(true) // Parity with rejectUnauthorized: false\n        .build()\n        .unwrap();"
-          new_c = "    let client = match crate::ssrf_guards::build_safe_http_client() {\n        Ok(c) => c,\n        Err(_) => return (StatusCode::INTERNAL_SERVER_ERROR, \"HTTP client init failed\").into_response(),\n    };"
-          assert old_c in s, "proxy.rs Client::builder anchor not found"
-          s = s.replace(old_c, new_c, 1)
-          open(p, "w").write(s)
-          '
+          rustc ../../patches/harden_server.rs -o /tmp/harden_server && /tmp/harden_server
           cargo update -p tokio -p lru -p rustix -p zstd-safe -p zstd -p zstd-sys -p serde_json -p serde_bencode -p url -p rustls -p rustls-webpki -p webpki-root-certs -p quinn-proto -p quinn-udp -p crossbeam-epoch -p h2 -p ctutils -p pulldown-cmark -p anyhow -p event-listener -p webbrowser -p pin-project-lite -p async-executor || true
           cargo audit || true
           cargo build --release -p server --no-default-features --features librqbit
