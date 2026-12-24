@@ -117,6 +117,26 @@ fn purge_cache() {
                 }
             }
         }
+
+        // Scrub transient browser cache & history while preserving Local Storage (Stremio login/addons)
+        let chromium_default = home_path.join("stremio-oss/browser-profile/Default");
+        for dir in ["Cache", "Code Cache", "GPUCache"] {
+            let target = chromium_default.join(dir);
+            if let Ok(meta) = fs::symlink_metadata(&target) {
+                if !meta.file_type().is_symlink() {
+                    let _ = fs::remove_dir_all(target);
+                }
+            }
+        }
+        for file in ["History", "History-journal", "Visited Links"] {
+            let target = chromium_default.join(file);
+            if let Ok(meta) = fs::symlink_metadata(&target) {
+                if meta.file_type().is_file() {
+                    let _ = fs::remove_file(target);
+                }
+            }
+        }
+
         if let Ok(entries) = fs::read_dir(home_path.join("Downloads")) {
             for entry in entries.flatten() {
                 if let Ok(ft) = entry.file_type() {
