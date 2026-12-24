@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=MPV Stream Handler
-Exec=python3 -c 'import sys, urllib.parse, os; u = urllib.parse.unquote(sys.argv[1]); u = u[6:] if u.startswith("mpv://") else u; os.execvp("mpv", ["mpv", "--", u])' %u
+Exec=python3 -c "import sys, urllib.parse, os; raw = sys.argv[1]; u = raw[6:] if raw.startswith('mpv://') else raw; u = urllib.parse.unquote(u) if u.startswith(('http%3A', 'https%3A', 'http%3a', 'https%3a')) else u; p = urllib.parse.urlsplit(u); sys.exit(1) if p.scheme not in ('http', 'https') or not p.netloc else os.execvp('mpv', ['mpv', '--', u])" %u
 Type=Application
 MimeType=x-scheme-handler/mpv;
 NoDisplay=true
