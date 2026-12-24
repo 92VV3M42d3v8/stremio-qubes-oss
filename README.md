@@ -4,17 +4,17 @@ A 100% open-source, pure-Rust Stremio stack engineered for Qubes OS AppVms and D
 
 ## Architecture & Security Design
 
-• Pure-Rust Streaming Backend (stream-server + librqbit:) Built directly from upstream stremio-native/stream-server with C++ libtorrent and system tray dependencies stripped (--no-default-features --features librqbit).•
+• Pure-Rust Streaming Backend (stream-server + librqbit:) Built directly from upstream stremio-native/stream-server with C++ libtorrent and system tray dependencies stripped (--no-default-features --features librqbit).
 
-• Hardened Local Web Server & Launcher (launcher/:) Serves stremio-web over 127.0.0.1:8080 with X-Frame-Options: DENY, X-Content-Type-Options: nosniff, and Referrer-Policy: no-referrer, isolates Chromium in --app mode, and wipes torrent caches and .m3u playlists on exit.•
+• Hardened Local Web Server & Launcher (launcher/:) Serves stremio-web over 127.0.0.1:8080 with X-Frame-Options: DENY, X-Content-Type-Options: nosniff, and Referrer-Policy: no-referrer, isolates Chromium in --app mode, and wipes torrent caches and .m3u playlists on exit.
 
 • Smooth X11 Software Playback (qubes/mpv.conf:) Configured for vo=x11, hwdec=no, profile=sw-fast, 150MiB RAM demuxer cache, and network-timeout=30 so high-bitrate torrents play smoothly without GPU acceleration.
-•
-• End-to-End SSRF & DNS Rebinding Protection:** Injects a custom async DNS resolver (`patches/ssrf_guard.rs` + `patches/harden_server.rs`) into `stream-server`'s `/proxy` and `/subtitles` routes that validates resolved IPv4, IPv6, NAT64, 6to4, Teredo, and Qubes virtual subnet addresses (`10.137.0.0/16`, `10.138.0.0/16`) at connection time, blocks HTTP `301`/`302` redirects, and enforces strict TLS certificate validation.•
-  
-• Strict Loopback Binding & Attack-Surface Reduction:** Forces `stream-server` to bind strictly to `127.0.0.1:11470` (removing `0.0.0.0` and HTTPS `12470` listeners), restricts CORS to `http://127.0.0.1:8080`, disables background self-updaters, SSDP network discovery, local addon scanning, and automatic `yt-dlp` downloads, and unmounts unused routes (`/ftp`, `/nzb`, `/yt`, `/casting`, `/update`, `/local-addon`, `/get-https`).•
 
-• Hardened `mpv://` Scheme Handler & Forensics Cleanup:** Enforces an `http://`/`https://` allowlist with `--` argument separation in `mpv-stream.desktop`, disables `ytdl` hooks, external Lua scripts, and watch-later disk writes in `mpv.conf`, and wipes torrent caches, `.m3u` playlists, and transient browser cache/history files on exit.•
+• End-to-End SSRF & DNS Rebinding Protection:** Injects a custom async DNS resolver (`patches/ssrf_guard.rs` + `patches/harden_server.rs`) into `stream-server`'s `/proxy` and `/subtitles` routes that validates resolved IPv4, IPv6, NAT64, 6to4, Teredo, and Qubes virtual subnet addresses (`10.137.0.0/16`, `10.138.0.0/16`) at connection time, blocks HTTP `301`/`302` redirects, and enforces strict TLS certificate validation.
+  
+• Strict Loopback Binding & Attack-Surface Reduction:** Forces `stream-server` to bind strictly to `127.0.0.1:11470` (removing `0.0.0.0` and HTTPS `12470` listeners), restricts CORS to `http://127.0.0.1:8080`, disables background self-updaters, SSDP network discovery, local addon scanning, and automatic `yt-dlp` downloads, and unmounts unused routes (`/ftp`, `/nzb`, `/yt`, `/casting`, `/update`, `/local-addon`, `/get-https`).
+
+• Hardened `mpv://` Scheme Handler & Forensics Cleanup:** Enforces an `http://`/`https://` allowlist with `--` argument separation in `mpv-stream.desktop`, disables `ytdl` hooks, external Lua scripts, and watch-later disk writes in `mpv.conf`, and wipes torrent caches, `.m3u` playlists, and transient browser cache/history files on exit.
 
 
 ## 1. TemplateVM Prerequisites
