@@ -106,7 +106,30 @@ fn main() {
         "",
         "librqbit strip plaintext HTTP tracker",
     );
+    replace_once(
+        &mut s_rqbit,
+        "downloaded: 0, // TODO: Implement per-file progress for librqbit if needed",
+        "downloaded: stats.file_progress.get(files.len()).copied().unwrap_or(0),",
+        "per-file downloaded",
+    );
+    replace_once(
+        &mut s_rqbit,
+        "progress: 0.0,",
+        "progress: stats.file_progress.get(files.len()).map_or(0.0, |&b| b as f64 / f.len.max(1) as f64),",
+        "per-file progress",
+    );
     fs::write(p_rqbit, s_rqbit).expect("Failed to write librqbit.rs");
+
+    // 5. ffmpeg must only probe this server's own stream, never a client-supplied URL
+    let p_hls = "server/src/routes/hls.rs";
+    let mut s_hls = fs::read_to_string(p_hls).expect("Failed to read hls.rs");
+    let unsafe_probe = "engine.get_probe_result(file_idx, &media_url)";
+    assert!(s_hls.contains(unsafe_probe), "Anchor not found: hls.rs probe URL");
+    s_hls = s_hls.replace(
+        unsafe_probe,
+        "engine.get_probe_result(file_idx, &hls_stream_url(&state.base_url, &info_hash, file_idx))",
+    );
+    fs::write(p_hls, s_hls).expect("Failed to write hls.rs");
 
     println!("Successfully hardened proxy.rs, subtitles.rs, lib.rs, and librqbit.rs for Qubes OS");
 }
