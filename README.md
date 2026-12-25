@@ -1,6 +1,8 @@
 # Stremio Qubes OSS
 
-A 100% open-source, pure-Rust Stremio stack engineered for Qubes OS AppVms and DisposableVms.
+A 100% open-source, pure-Rust Stremio stack engineered for Qubes OS AppVMs and DisposableVMs.
+
+( Not Independently audited. But working as intended on my limited testing. )
 
 ## Architecture & Security Design
 
