@@ -2,8 +2,6 @@
 
 A 100% open-source, pure-Rust Stremio stack engineered for Qubes OS AppVMs and DisposableVMs.
 
-( Not Independently audited. But working as intended on my limited testing. )
-
 ## Architecture & Security Design
 
 • Pure-Rust Streaming Backend (stream-server + librqbit:) Built directly from upstream stremio-native/stream-server with C++ libtorrent and system tray dependencies stripped (--no-default-features --features librqbit).
@@ -141,3 +139,11 @@ chmod +x dist/stremio-qubes-oss/stream-server dist/stremio-qubes-oss/stremio-qub
 
 • Automated Compatibility Check: GitHub Actions runs every Sunday at 06:00 UTC against upstream stremio-native/stream-server and Stremio/stremio-web to verify patch compatibility.
 • Updating to Latest Upstream: Draft and publish a new v* tag under Releases to build fresh upstream binaries with Sigstore provenance attestations.
+
+## Legal
+
+This is an unofficial project. It is not affiliated with or endorsed by Stremio or Stremio-Native.
+
+Licensed under GPL-2.0 (see LICENSE). It includes stremio-web (GPL-2.0, Smart Code) and stream-server (MIT, perpetus). Each release archive includes their licenses and source code.
+
+It is hardened but not independently audited, and comes with no warranty. It provides no content. You are responsible for using it legally.
