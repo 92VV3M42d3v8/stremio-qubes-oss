@@ -120,21 +120,6 @@ fn main() {
     );
     fs::write(p_rqbit, s_rqbit).expect("Failed to write librqbit.rs");
 
-    // 5. ffmpeg must only probe this server's own stream, never a client-supplied URL
-    let p_hls = "server/src/routes/hls.rs";
-    let mut s_hls = fs::read_to_string(p_hls).expect("Failed to read hls.rs");
-    let unsafe_probe = "engine.get_probe_result(file_idx, &media_url)";
-    assert!(s_hls.contains(unsafe_probe), "Anchor not found: hls.rs probe URL");
-    s_hls = s_hls.replace(
-        unsafe_probe,
-        "engine.get_probe_result(file_idx, &hls_stream_url(\"http://127.0.0.1:11470\", &info_hash, file_idx))",
-    );
-    s_hls = s_hls.replace(
-        "hls_stream_url(&state.base_url,",
-        "hls_stream_url(\"http://127.0.0.1:11470\",",
-    );    
-    fs::write(p_hls, s_hls).expect("Failed to write hls.rs");
-
     println!("Successfully hardened proxy.rs, subtitles.rs, lib.rs, and librqbit.rs for Qubes OS");
 }
 
