@@ -142,7 +142,7 @@ chmod +x dist/stremio-qubes-oss/stream-server dist/stremio-qubes-oss/stremio-qub
 
 ## Legal
 
-This is an unofficial project. It is not affiliated with or endorsed by Stremio or Stremio-Native.
+This is an unofficial project. It is not affiliated with or endorsed by Stremio or Stremio-Native or QubesOS.
 
 Licensed under GPL-2.0 (see LICENSE). It includes stremio-web (GPL-2.0, Smart Code) and stream-server (MIT, perpetus). Each release archive includes their licenses and source code.
 
