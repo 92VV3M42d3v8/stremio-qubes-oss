@@ -81,6 +81,10 @@ jobs:
           cp upstream/stream-server/target/release/server dist/stremio-qubes-oss/stream-server
           cp -r upstream/stremio-web/build dist/stremio-qubes-oss/web-build
           cp -r qubes/* dist/stremio-qubes-oss/
+          cp LICENSE dist/stremio-qubes-oss/
+          cp upstream/stremio-web/LICENSE.md dist/stremio-qubes-oss/LICENSE-stremio-web.md
+          cp upstream/stream-server/LICENSE dist/stremio-qubes-oss/LICENSE-stream-server
+          tar --exclude=.git --exclude=target --exclude=node_modules --exclude=upstream/stremio-web/build -czf dist/stremio-qubes-oss/source.tar.gz upstream launcher patches qubes .github README.md LICENSE
           chmod +x dist/stremio-qubes-oss/stream-server dist/stremio-qubes-oss/stremio-qubes-launcher
           tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner -cvf - -C dist stremio-qubes-oss | gzip -n > stremio-qubes-oss-linux-x86_64.tar.gz
 
