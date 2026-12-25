@@ -127,8 +127,12 @@ fn main() {
     assert!(s_hls.contains(unsafe_probe), "Anchor not found: hls.rs probe URL");
     s_hls = s_hls.replace(
         unsafe_probe,
-        "engine.get_probe_result(file_idx, &hls_stream_url(&state.base_url, &info_hash, file_idx))",
+        "engine.get_probe_result(file_idx, &hls_stream_url(\"http://127.0.0.1:11470\", &info_hash, file_idx))",
     );
+    s_hls = s_hls.replace(
+        "hls_stream_url(&state.base_url,",
+        "hls_stream_url(\"http://127.0.0.1:11470\",",
+    );    
     fs::write(p_hls, s_hls).expect("Failed to write hls.rs");
 
     println!("Successfully hardened proxy.rs, subtitles.rs, lib.rs, and librqbit.rs for Qubes OS");
