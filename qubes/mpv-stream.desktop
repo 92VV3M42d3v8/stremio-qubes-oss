@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=MPV Stream Handler
-Exec=python3 -c "import sys, urllib.parse, os; raw = sys.argv[1]; u = raw[6:] if raw.startswith('mpv://') else raw; u = urllib.parse.unquote(u) if u.startswith(('http%3A', 'https%3A', 'http%3a', 'https%3a')) else u; p = urllib.parse.urlsplit(u); sys.exit(1) if p.scheme not in ('http', 'https') or not p.netloc else os.execvp('mpv', ['mpv', '--', u])" %u
+Exec=python3 -c "import sys, urllib.parse, os, re, socket, ipaddress; raw = sys.argv[1]; u = raw[6:] if raw.startswith('mpv://') else raw; u = urllib.parse.unquote(u) if u.startswith(('http%3A', 'https%3A', 'http%3a', 'https%3a')) else u; p = urllib.parse.urlsplit(u); ok = p.scheme in ('http', 'https') and p.hostname is not None and '@' not in p.netloc and chr(92) not in u and ' ' not in u and u.isprintable(); local = ok and p.scheme == 'http' and p.netloc in ('127.0.0.1:11470', 'localhost:11470') and re.fullmatch('/(stream/)?[0-9a-fA-F]{40}/-?[0-9]+', p.path) is not None; public = ok and not local and all(ipaddress.ip_address(a[4][0]).is_global for a in socket.getaddrinfo(p.hostname, None)); os.execvp('mpv', ['mpv', '--', u]) if local or public else sys.exit(1)" %u
 Type=Application
 MimeType=x-scheme-handler/mpv;
 NoDisplay=true
