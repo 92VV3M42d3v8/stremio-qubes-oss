@@ -150,6 +150,17 @@ fn main() {
     );
     fs::write(p_engine, s_engine).expect("Failed to write engine.rs");
 
+    // 7. Use patched zip and quick-xml releases ( delete once upstream updates them)
+    let p_cargo = "server/Cargo.toml";
+    let mut s_cargo = fs::read_to_string(p_cargo).expect("Failed to read server/Cargo.toml");
+    replace_once(&mut s_cargo, "zip = \"8.6.0\"", "zip = \"9.0.5"\"", "zip version");
+    replace_once(
+        &mut s_cargo,
+        "quick-xml = { version =\"0.40.1\"",
+        "quick-xml = { version =\"0.41\"",
+        "quick-xml version",
+    );
+
     println!("Successfully hardened proxy.rs, subtitles.rs, lib.rs, and librqbit.rs for Qubes OS");
 }
 
