@@ -6,16 +6,15 @@ A 100% open-source, pure-Rust Stremio stack engineered for Qubes OS AppVMs and D
 
 • Pure-Rust Streaming Backend (stream-server + librqbit:) Built directly from upstream stremio-native/stream-server with C++ libtorrent and system tray dependencies stripped (--no-default-features --features librqbit).
 
-• Hardened Local Web Server & Launcher (launcher/:) Serves stremio-web over 127.0.0.1:8080 with X-Frame-Options: DENY, X-Content-Type-Options: nosniff, and Referrer-Policy: no-referrer, isolates Chromium in --app mode, and wipes torrent caches and .m3u playlists on exit.
+• Hardened Local Web Server & Launcher (launcher/:) Serves stremio-web over 127.0.0.1:8080 with X-Frame-Options: DENY, X-Content-Type-Options: nosniff, and Referrer-Policy: no-referrer, isolates Chromium in --app mode, and wipes torrent caches and playlist*.m3u files on exit.
 
 • Smooth X11 Software Playback (qubes/mpv.conf:) Configured for vo=x11, hwdec=no, profile=sw-fast, 150MiB RAM demuxer cache, and network-timeout=30 so high-bitrate torrents play smoothly without GPU acceleration.
 
-• End-to-End SSRF & DNS Rebinding Protection:** Injects a custom async DNS resolver (`patches/ssrf_guard.rs` + `patches/harden_server.rs`) into `stream-server`'s `/proxy` and `/subtitles` routes that validates resolved IPv4, IPv6, NAT64, 6to4, Teredo, and Qubes virtual subnet addresses (`10.137.0.0/16`, `10.138.0.0/16`) at connection time, blocks HTTP `301`/`302` redirects, and enforces strict TLS certificate validation.
-  
-• Strict Loopback Binding & Attack-Surface Reduction:** Forces `stream-server` to bind strictly to `127.0.0.1:11470` (removing `0.0.0.0` and HTTPS `12470` listeners), restricts CORS to `http://127.0.0.1:8080`, disables background self-updaters, SSDP network discovery, local addon scanning, and automatic `yt-dlp` downloads, and unmounts unused routes (`/ftp`, `/nzb`, `/yt`, `/casting`, `/update`, `/local-addon`, `/get-https`).
+• **SSRF and DNS rebinding protection:** `/proxy` and `/subtitles` check resolved addresses and block redirects. Both local servers check the `Host` header.
 
-• Hardened `mpv://` Scheme Handler & Forensics Cleanup:** Enforces an `http://`/`https://` allowlist with `--` argument separation in `mpv-stream.desktop`, disables `ytdl` hooks, external Lua scripts, and watch-later disk writes in `mpv.conf`, and wipes torrent caches, `.m3u` playlists, and transient browser cache/history files on exit.
+• Strict Loopback Binding & Attack-Surface Reduction:** Forces `stream-server` to bind strictly to `127.0.0.1:11470` (removing `0.0.0.0` and HTTPS `12470` listeners), restricts CORS to `http://127.0.0.1:8080`, disables background self-updaters, SSDP network discovery, local addon scanning, and automatic `yt-dlp` downloads, and unmounts unused routes (`/ftp`, `/nzb`, `/yt`, `/casting`, `/update`, `/local-addon`, `/get-https`), and removes the archive routes (`/rar`, `/zip`, `/7zip`, `/tar`, `/tgz`).
 
+• **mpv handling:** `mpv://` accepts this server's stream links or public addresses. External scripts, `yt-dlp` and resume history are off. Exit removes the server cache and `playlist*.m3u` files.
 
 ## 1. TemplateVM Prerequisites
 
@@ -110,7 +109,8 @@ cd upstream/stream-server
 git apply ../../patches/0001-pure-rust-librqbit.patch
 cp ../../patches/ssrf_guard.rs server/src/ssrf_guards.rs
 sed -i '1i pub mod ssrf_guards;' server/src/lib.rs
-rustc ../../patches/harden_server.rs -o /tmp/harden_server && /tmp/harden_server
+rustc ../../patches/harden_server.rs -o /tmp/harden_server
+/tmp/harden_server && cargo update
 cargo build --release -p server --no-default-features --features librqbit
 cd ../..
 ```
