@@ -163,6 +163,16 @@ fn main() {
 
     fs::write(p_cargo, s_cargo).expect("Failed to write server/Cargo.toml");
 
+    let p_ffmpeg = "server/src/ffmpeg_setup.rs";
+    let mut s_ffmpeg = fs::read_to_string(p_ffmpeg).expect("Failed to read ffmpeg_setup.rs");
+    replace_once(
+        &mut s_ffmpeg,
+        "let name = file.name().to_owned();",
+        "let name = file.name()?.into_owned();",
+        "zip 9 file name",
+    );
+    fs::write(p_ffmpeg, s_ffmpeg).expect("Failed to write ffmpeg_setup.rs");
+
     println!("Successfully hardened proxy.rs, subtitles.rs, lib.rs, and librqbit.rs for Qubes OS");
 }
 
