@@ -119,6 +119,17 @@ fn main() {
         "per-file progress",
     );
     fs::write(p_rqbit, s_rqbit).expect("Failed to write librqbit.rs");
+    
+    //5. Accept media URLs only for this server, so ffmpeg can't be pointed elsewhere
+    let p_compat = "server/src/routes/compat.rs";
+    let mut s_compat = fs::read_to_string(p_compat).expect("Failed to read compat.rs");
+    replace_once(
+        &mut s_compat,
+        "let parsed = url::Url::parse(normalized.trim_end_matches('?'))",
+        "if!(normalized.starts_with(\"http://127.0.0.1:11470/\") || normalized.starts_with(\"http://localhost:11470/\")) { return Err(\"Media URL must be this server\".to_string()); }\n let parsed = url::Url::parse(normalized.trim_end_matches('?'))",
+        "media URL allowlist",
+    );
+    fs::write(p_compat,s_compat).expect("Failed to write compat.rs");
 
     println!("Successfully hardened proxy.rs, subtitles.rs, lib.rs, and librqbit.rs for Qubes OS");
 }
