@@ -95,6 +95,14 @@ fn main() {
     let new_cors = ".layer(CorsLayer::new().allow_origin(\"http://127.0.0.1:8080\".parse::<axum::http::HeaderValue>().unwrap()).allow_methods(tower_http::cors::Any).allow_headers(tower_http::cors::Any)).layer(axum::middleware::from_fn(|req: axum::extract::Request, next: axum::middleware::Next| async move { let host_ok = matches!(req.headers().get(\"host\").and_then(|v| v.to_str().ok()), Some(\"127.0.0.1:11470\" | \"localhost:11470\")); let cross_site = req.headers().get(\"sec-fetch-site\").is_some_and(|v| v.as_bytes() == b\"cross-site\"); if host_ok && !cross_site { next.run(req).await } else { axum::response::IntoResponse::into_response(axum::http::StatusCode::FORBIDDEN) } }))";
     replace_once(&mut s_lib, old_cors, new_cors, "CorsLayer::permissive");
 
+    // Stop proxied content from being run as a page on this server
+    replace_once(
+        &mut s_lib,
+        "if host_ok && !cross_site { next.run(req).await }",
+        "if host_ok && !cross_site { let mut res = next.run(req).await; res.headers_mut().insert(axum::http::header::X_CONTENT_TYPE_OPTIONS, axum::http::HeaderValue::from_static(\"nosniff\")); res.headers_mut().insert(axum::http::header::CONTENT_SECURITY_POLICY, axum::http::HeaderValue::from_static(\"sandbox\")); res }",
+        "response security headers",
+    );
+
     fs::write(p_lib, s_lib).expect("Failed to write lib.rs");
 
     // 4. Strip plaintext HTTP tracker from librqbit.rs (keep all 6 UDP trackers)
