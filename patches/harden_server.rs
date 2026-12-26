@@ -120,7 +120,7 @@ fn main() {
     );
     fs::write(p_rqbit, s_rqbit).expect("Failed to write librqbit.rs");
     
-    //5. Accept media URLs only for this server, so ffmpeg can't be pointed elsewhere
+    // 5. Accept media URLs only for this server, so ffmpeg can't be pointed elsewhere
     let p_compat = "server/src/routes/compat.rs";
     let mut s_compat = fs::read_to_string(p_compat).expect("Failed to read compat.rs");
     replace_once(
@@ -130,6 +130,17 @@ fn main() {
         "media URL allowlist",
     );
     fs::write(p_compat,s_compat).expect("Failed to write compat.rs");
+
+    // 6. Only magnet links may be added by URL
+    let p_engine = "server/src/routes/engine.rs";
+    let mut s_engine = fs::read_to_string(p_engine).expect("Failed to read engine.rs");
+    replace_once(
+        &mut s_engine,
+        "let Some(from) = payload.from {",
+        "let Some(from) = payload.from.filter(|f| f.starts_with(\"magnet:\")) {",
+        "magnet only",
+    );
+    fs::write(p_engine, s_engine).expect("Failed to write engine.rs");
 
     println!("Successfully hardened proxy.rs, subtitles.rs, lib.rs, and librqbit.rs for Qubes OS");
 }
