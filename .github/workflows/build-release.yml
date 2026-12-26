@@ -55,7 +55,7 @@ jobs:
           cp ../../patches/ssrf_guard.rs server/src/ssrf_guards.rs
           sed -i '1i pub mod ssrf_guards;' server/src/lib.rs
           rustc ../../patches/harden_server.rs -o /tmp/harden_server && /tmp/harden_server
-          cargo update -p tokio -p lru -p rustix -p zstd-safe -p zstd -p zstd-sys -p serde_json -p serde_bencode -p url -p rustls -p rustls-webpki -p webpki-root-certs -p quinn-proto -p quinn-udp -p crossbeam-epoch -p h2 -p ctutils -p pulldown-cmark -p anyhow -p event-listener -p webbrowser -p pin-project-lite -p async-executor || true
+          cargo update
           cargo audit || true
           cargo build --release -p server --no-default-features --features librqbit
 
