@@ -1,7 +1,7 @@
 use std::fs;
 
 fn replace_once(content: &mut String, old: &str, new: &str, label: &str) {
-    assert!(content.contains(old), "Anchor not found: {label}");
+    assert!(content.contains(old), "Anchor not found: {}", label);
     *content = content.replacen(old, new, 1);
 }
 
@@ -156,10 +156,12 @@ fn main() {
     replace_once(&mut s_cargo, "zip = \"8.6.0\"", "zip = \"9.0.5\"", "zip version");
     replace_once(
         &mut s_cargo,
-        "quick-xml = { version =\"0.40.1\"",
-        "quick-xml = { version =\"0.41\"",
+        "quick-xml = { version = \"0.40.1\"",
+        "quick-xml = { version = \"0.41\"",
         "quick-xml version",
     );
+
+    fs::write(p_cargo, s_cargo).expect("Failed to write server/Cargo.toml");
 
     println!("Successfully hardened proxy.rs, subtitles.rs, lib.rs, and librqbit.rs for Qubes OS");
 }
