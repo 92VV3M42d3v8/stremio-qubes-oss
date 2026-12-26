@@ -221,7 +221,7 @@ async fn main() {
         .layer(SetResponseHeaderLayer::overriding(
             http::header::CONTENT_SECURITY_POLICY,
             HeaderValue::from_static(
-                "default-src 'self' https: data: blob:; connect-src 'self' http://127.0.0.1:11470 https:; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; frame-ancestors 'none'; base-uri 'self';",
+                "default-src 'self' https: data: blob:; connect-src 'self' http://127.0.0.1:11470 https:; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'; base-uri 'self';",
             ),
         ));
 
