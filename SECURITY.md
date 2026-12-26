@@ -7,8 +7,8 @@
 
 ## Known limits
 
-- **Program inside the qube can use local server
-- **Magnet links can name trackers on internal addresses
-- **`mpv://` accepts local network addresses.
-- ** Stremio's web app has usage-reporting code, which is not blocked here.
-- ** Not independently audied. 
+- Program inside the qube can use local server
+- Magnet links can name trackers on internal addresses
+- `mpv://` accepts local network addresses.
+- Stremio's web app has usage-reporting code, which is not blocked here.
+- Not independently audited. 
